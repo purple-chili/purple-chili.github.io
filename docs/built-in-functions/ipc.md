@@ -55,6 +55,8 @@ No parameters, returns a dataframe of all current handles with the following col
 - `is_local`: Whether the connection is local
 - `on_disconnected`: Callback function for disconnected event
 
+A finished inbound connection can appear as `Disconnected` until its slot is reused. A disconnected outgoing handle retains its number for `.handle.connect`.
+
 | Parameters | Type | Description |
 | ---------- | ---- | ----------- |
 | None       | None | None        |
@@ -66,6 +68,8 @@ Opens a handle to the specified socket and returns the handle number(i64).
 | Parameters | Type       | Description    |
 | ---------- | ---------- | -------------- |
 | socket     | str or sym | Socket address |
+
+New handles use the lowest available number from 4 through 1023. A number stays reserved while its IPC reader, hooks, or outstanding evaluation use it. Opening a handle fails if all 1,020 slots are occupied or reserved. A fresh handle starts with a zero tick count, and a sequence log starts with its existing message count.
 
 A sequence file (`file://`) is locked exclusively while it is open: opening a log that this or another process is already writing is an error, because a second writer would truncate at the last complete message and then overwrite the first writer's data.
 
