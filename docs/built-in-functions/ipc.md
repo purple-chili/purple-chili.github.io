@@ -113,7 +113,7 @@ Checks if a handle exists.
 
 Closes the specified handle. For a connection this shuts the socket down, so the peer is disconnected and any reader thread on it stops. Subscriptions of the handle are removed.
 
-After an inbound connection is closed or shed, its reader evaluates no further messages, including any it had already received. A message whose evaluation has already started runs to completion. If the open hook closes the connection, none of that connection's messages are evaluated.
+Chili checks the connection when IPC evaluation starts and again after the pre-eval hook, before admitting the query body. If the connection is closed or shed before body admission, the body is dropped. A body that has already passed this check can finish. Closing the connection in the open hook prevents its messages from reaching evaluation.
 
 | Parameters | Type | Description   |
 | ---------- | ---- | ------------- |

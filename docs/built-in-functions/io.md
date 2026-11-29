@@ -380,6 +380,35 @@ Same as `wpar`, plus a per-call Parquet compression codec. Default compression i
     size = wparc["/data/hdb"; 2024.01.15; `trades; df; `time; 0b; 1b; "snappy"]
     ```
 
+### `wparcBatches`
+
+Writes already ordered DataFrame batches to one date or year partition shard. It preserves the order of the batches and their rows. Each full Parquet row group contains exactly `row_group_rows` rows, independent of input chunk boundaries and thread count. The final group can be shorter.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| hdb_path | str or sym | Existing HDB directory |
+| partition | date or i64 | Date or year from 1000 to 3999 |
+| table | sym | Table name |
+| batches | list | One or more DataFrames with the same schema, in output order |
+| row_group_rows | i64 | Positive number of rows per full Parquet row group |
+| overwrite | bool | Replace the partition or append a new shard |
+| compression | str or null | Same codecs as `wparc`. Null uses Zstd. |
+
+A zero-row batch can supply the schema for an empty write. The return value is the published shard's size in bytes. With overwrite, the replacement is synced and published before old shards are removed.
+
+```chili
+bytes = wparcBatches("/data/hdb", 2026.01.01, `trades, batches, 65536, 1b, "snappy")
+```
+
+Python's `ChiliEngine.write_partitioned_df_batches` also accepts a generator of Polars DataFrames, so producers can supply each batch on demand.
+
+```python
+size = engine.write_partitioned_df_batches(
+    batches, "/data/hdb", "trades", "2026.01.01", 65_536,
+    overwrite=True, compression="snappy",
+)
+```
+
 ### `load`
 
 Load partitioned tables from a directory on disk.
