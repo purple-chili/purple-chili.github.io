@@ -71,6 +71,8 @@ Opens a handle to the specified socket and returns the handle number(i64).
 
 New handles use the lowest available number from 4 through 1023. A number stays reserved while its IPC reader, hooks, or outstanding evaluation use it. Opening a handle fails if all 1,020 slots are occupied or reserved. A fresh handle starts with a zero tick count, and a sequence log starts with its existing message count.
 
+Opening a `q://` or `chili://` handle waits up to 5 seconds to connect and up to 5 seconds for the server's handshake reply. If the server accepts the TCP connection but never replies, for example because it has run out of file descriptors, `.handle.open` fails with `handshake timed out` instead of blocking.
+
 A sequence file (`file://`) is locked exclusively while it is open: opening a log that this or another process is already writing is an error, because a second writer would truncate at the last complete message and then overwrite the first writer's data.
 
 === "chili"
@@ -110,6 +112,8 @@ Checks if a handle exists.
 ### `.handle.close`
 
 Closes the specified handle. For a connection this shuts the socket down, so the peer is disconnected and any reader thread on it stops. Subscriptions of the handle are removed.
+
+After an inbound connection is closed or shed, its reader evaluates no further messages, including any it had already received. A message whose evaluation has already started runs to completion. If the open hook closes the connection, none of that connection's messages are evaluated.
 
 | Parameters | Type | Description   |
 | ---------- | ---- | ------------- |
