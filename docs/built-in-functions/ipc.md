@@ -113,7 +113,7 @@ Checks if a handle exists.
 
 Closes the specified handle. For a connection this shuts the socket down, so the peer is disconnected and any reader thread on it stops. Subscriptions of the handle are removed.
 
-Chili checks the connection when IPC evaluation starts and again after the pre-eval hook, before admitting the query body. If the connection is closed or shed before body admission, the body is dropped. A body that has already passed this check can finish. Closing the connection in the open hook prevents its messages from reaching evaluation.
+Chili checks the connection before admitting the pre-eval hook and checks it again before admitting the query body. The pre-eval hook can deny the request by raising an error. Once admitted, a hook or query body can finish after the connection closes. A hook that returns after close cannot admit its query body. A timestamp recorded inside admitted work can be later than the close. Closing the connection in the open hook prevents its messages from reaching evaluation.
 
 | Parameters | Type | Description   |
 | ---------- | ---- | ------------- |
@@ -173,7 +173,9 @@ Start reading an outgoing handle in **hold mode**: published messages are read o
 
 ### `.handle.release`
 
-Apply the messages parked by `.handle.holding` in arrival order, then switch the handle to live evaluation. Returns the number of messages applied. No live message can be evaluated ahead of a parked one.
+Apply the messages parked by `.handle.holding` in arrival order, then switch the handle to live evaluation. Returns the number of messages processed. Live messages wait until the drain finishes.
+
+If the connection closes before or during the drain, the call discards any remaining frames that have yet to be admitted and raises an error with the processed and discarded counts. Previously processed frames keep their effects. A release with an empty buffer returns zero.
 
 | Parameters | Type | Description   |
 | ---------- | ---- | ------------- |
