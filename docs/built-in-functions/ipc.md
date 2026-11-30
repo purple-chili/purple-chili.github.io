@@ -175,7 +175,7 @@ Start reading an outgoing handle in **hold mode**: published messages are read o
 
 Apply the messages parked by `.handle.holding` in arrival order, then switch the handle to live evaluation. Returns the number of messages processed. Live messages wait until the drain finishes.
 
-If the connection closes before or during the drain, the call discards any remaining frames that have yet to be admitted and raises an error with the processed and discarded counts. Previously processed frames keep their effects. A release with an empty buffer returns zero.
+If the connection closes before or during the drain, the call discards any remaining frames that have yet to be admitted and raises an error. The message ends with the stable suffix `(processed N, discarded M)`, where `N` and `M` are decimal frame counts. Previously processed frames keep their effects. A release with an empty buffer returns zero.
 
 | Parameters | Type | Description   |
 | ---------- | ---- | ------------- |
