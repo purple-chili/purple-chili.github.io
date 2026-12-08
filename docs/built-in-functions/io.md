@@ -421,6 +421,10 @@ Recursively traverses the directory tree starting at `path`. For each subdirecto
 
 Intermediate directory names are joined with `.` to form qualified table names.
 
+Queries against mounted Parquet tables use one file mapping per selected shard for both planning and reading. An atomic replacement leaves an existing scan on the shard version it opened. A new query can see the replacement. Publish replacements by renaming a complete file. A query can open different shards at different publication times. When the Python bindings return a mounted query as a Polars LazyFrame, its serialized plan includes the selected shards' Parquet bytes.
+
+If a date or year was mounted and its scan finds no shards, equality, list, and range queries raise an error. Dates and years outside the mounted partitions still use the table's empty schema when there are no matches. In Python, `eval` and `fn_call` surface unwinding Rust evaluation panics as `ChiliEvalError`, which is a subclass of `ChiliError`.
+
 | Parameters | Type       | Description                                |
 | ---------- | ---------- | ------------------------------------------ |
 | path       | str or sym | Root directory of the partitioned database |
