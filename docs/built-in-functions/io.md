@@ -98,6 +98,11 @@ Reads a JSON file and returns a DataFrame.
 
 Reads a Parquet file and returns a DataFrame.
 
+When given an explicit local file path, `rparquet` reads the metadata and rows
+from the same file mapping. If a writer publishes a complete replacement with
+an atomic rename while the read is in progress, the read finishes against the
+version it opened.
+
 | Parameters | Type       | Description                                    |
 | ---------- | ---------- | ---------------------------------------------- |
 | path       | str or sym | File path to the Parquet file                  |
@@ -326,7 +331,7 @@ Writes a DataFrame as a partitioned dataframe, return the file size in bytes.
     - Supports date and year-based partitioning
     - Automatically adds partition columns (`date` or `year`) if not present
     - Handles sub-partitioning with automatic numbering
-    - Option to consolidate multiple sub-partitions into a single file. The merged file is fully written before any existing sub-partition is replaced; if the merge fails, an error is returned and the partition is left exactly as it was
+    - Consolidation reads each input shard from one file mapping. It writes the merged file before replacing any shard. If the merge fails, the existing shards and the newly appended shard remain in place.
     - On overwrite, always write-then-rename; temp shards use `{date}.tmp_0000` so they do not match the `{date}_*` partition glob
 
 **Example:**
