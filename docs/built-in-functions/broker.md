@@ -63,6 +63,11 @@ row-stamping tickerplants. Existing affected subscriber state must be rebuilt
 from retained logs: correcting future bounds cannot repair old duplicates or
 skipped frames. Custom tickerplants must adopt the extended reply too.
 
+The bundled subscriber initializes and replays only the topics requested on
+each handle. An empty topic list on an unfiltered subscription means all tables.
+Row filters affect live updates. Historical rows for each chosen topic are
+replayed in full.
+
 ### `.broker.unsubscribe`
 
 Unsubscribe from a table for handle.
@@ -72,9 +77,22 @@ Unsubscribe from a table for handle.
 | handle     | i64  | Handle to unsubscribe from                                |
 | topics     | syms | Topics to unsubscribe from, usually a list of table names |
 
+### `.broker.openLog`
+
+From 0.12.1, use `.broker.openLog[path]` in Pepper or `.broker.openLog(path)` in Chili
+to open a plain tickerplant log. The function takes the writer lock before
+repairing a torn tail, sets counter zero to the number of complete messages
+and returns the writable handle. An active writer prevents a second open.
+
+If only `<path>.gz` exists, startup decompresses it into a temporary file
+beside the archive, checks the sequence header and frame boundaries, then
+publishes the plain file without replacing an existing log. Allow space for
+that copy. The archive stays unchanged. Use the plain path for startup and
+rotation. An invalid archive fails recovery.
+
 ### `.broker.validateSeq`
 
-Fix a corrupted sequence file by removing a torn trailing message, and return the number of valid messages in the file.
+Repair a torn trailing message under an exclusive writer lock and return the number of valid messages. Repair fails if a writer owns the log. For read-only inspection use `.broker.validateSeqStrict`. I/O errors abort repair.
 
 Only a structurally incomplete tail is removed: a short header, a short payload, or a length larger than the rest of the file. With `must_deserialize`, a complete message that cannot be decoded is reported in the log and kept, along with everything after it (`replay` skips such a message and applies the rest).
 
@@ -160,7 +178,7 @@ Use `tick[index; 0]` / `tick(index, 0)` to read the current value without changi
 
 ### `tock`
 
-Set a tick counter to an absolute value (not an increment). Prefer this when reseeding after `validateSeq` instead of the two-step `tick[0; neg tick[0; 0]]; tick[0; n]` pattern.
+Set a tick counter to an absolute value (not an increment). Tickerplant startup with `.broker.openLog` already initializes counter zero.
 
 | Parameters | Type | Description                  |
 | ---------- | ---- | ---------------------------- |

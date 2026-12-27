@@ -313,7 +313,7 @@ Writes a DataFrame to an Excel file.
 
 ### `wpar`
 
-Writes a DataFrame as a partitioned dataframe, return the file size in bytes.
+Writes a DataFrame to a date or year partition. Returns the encoded size of the incoming shard in bytes, even when consolidation produces a larger merged file.
 
 | Parameters   | Type        | Description                                                              |
 | ------------ | ----------- | ------------------------------------------------------------------------ |
@@ -328,11 +328,10 @@ Writes a DataFrame as a partitioned dataframe, return the file size in bytes.
 !!! tip
 
     - Automatically creates table directories if they don't exist, but it won't create the hdb path.
-    - Supports date and year-based partitioning
-    - Automatically adds partition columns (`date` or `year`) if not present
-    - Handles sub-partitioning with automatic numbering
-    - Consolidation reads each input shard from one file mapping. It writes the merged file before replacing any shard. If the merge fails, the existing shards and the newly appended shard remain in place.
-    - On overwrite, always write-then-rename; temp shards use `{date}.tmp_0000` so they do not match the `{date}_*` partition glob
+    - Relative database roots are resolved at write time. Brackets in a path or table name are literal.
+    - Chili adds a missing partition column. A supplied `date` must be a Polars `Date` and a supplied `year` must be `Int64`. Every value must equal the partition key. Nulls and mismatches fail before publication.
+    - Writers stage complete files under `.chili-partition-*` and coordinate publication per table. Appends publish to unused shard numbers. Consolidation merges the staged input with mapped shards before publication. A failed merge leaves the previous partition in place.
+    - Overwrite replaces the partition, including any earlier appends. Coordinate overwrites with producers. Readers can open different shards at different publication times during replacement and cleanup.
 
 **Example:**
 
@@ -399,7 +398,7 @@ Writes already ordered DataFrame batches to one date or year partition shard. It
 | overwrite | bool | Replace the partition or append a new shard |
 | compression | str or null | Same codecs as `wparc`. Null uses Zstd. |
 
-A zero-row batch can supply the schema for an empty write. The return value is the published shard's size in bytes. With overwrite, the replacement is synced and published before old shards are removed.
+Each batch follows the partition column rules for `wpar`. A mismatch in a later batch cancels the entire staged write. A zero-row batch can supply the schema for an empty write. The return value is the published shard's size in bytes. With overwrite, the replacement is synced and published before old shards are removed.
 
 ```chili
 bytes = wparcBatches("/data/hdb", 2026.01.01, `trades, batches, 65536, 1b, "snappy")
@@ -420,13 +419,13 @@ Load partitioned tables from a directory on disk.
 
 Recursively traverses the directory tree starting at `path`. For each subdirectory encountered:
 
-- If it contains **partition files** (files whose name starts with a digit, e.g. `2024.01.01_data` or `2025_01`), it is registered as a partitioned table.
+- If it contains **partition files** (a date or year followed by an underscore and a suffix, such as `2024.01.01_data` or `2025_01`), it is registered as a partitioned table.
 - If it contains **only subdirectories** (no partition files), it is treated as a **namespace** and traversed further.
 - **Single files** are registered as non-partitioned tables.
 
-Intermediate directory names are joined with `.` to form qualified table names.
+Intermediate directory names are joined with `.` to form qualified table names. Staging files and the schema sentinel do not determine the partition type. Date partitions can predate 1970.
 
-Queries against mounted Parquet tables use one file mapping per selected shard for both planning and reading. An atomic replacement leaves an existing scan on the shard version it opened. A new query can see the replacement. Publish replacements by renaming a complete file. A query can open different shards at different publication times. When the Python bindings return a mounted query as a Polars LazyFrame, its serialized plan includes the selected shards' Parquet bytes.
+Queries against mounted Parquet tables use one file mapping per selected shard for both planning and reading. An atomic replacement leaves an existing scan on the shard version it opened. A new query can see the replacement. Publish replacements by renaming a complete file. A query can open different shards at different publication times. In Python, a returned LazyFrame retains the native plan and its mapped shards until the plan is released. Each collection runs that plan before applying further Python operations.
 
 If a date or year was mounted and its scan finds no shards, equality, list, and range queries raise an error. Dates and years outside the mounted partitions still use the table's empty schema when there are no matches. In Python, `eval` and `fn_call` surface unwinding Rust evaluation panics as `ChiliEvalError`, which is a subclass of `ChiliError`.
 

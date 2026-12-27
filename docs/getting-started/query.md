@@ -17,6 +17,14 @@ Optional statements:
 - where condition
 - limit n
 
+Positive limits select the first rows and negative limits select the last rows.
+Zero leaves the result unlimited. The magnitude must fit in 32 unsigned bits
+(at most 4,294,967,295 rows).
+
+On a mounted table, Chili intersects all equality, membership and range
+conditions on the partition key. For example, `where year=2024, year=2025`
+matches no rows, regardless of clause order.
+
 === "chili"
 
     ```chili

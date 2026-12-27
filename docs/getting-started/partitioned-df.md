@@ -23,7 +23,9 @@ schema file is empty data, it is used to validate the schema of the data.
 
 ## Write Partitioned DataFrame
 
-Use `wpar` for the default write path, or `wparc` when you need a per-call Parquet compression codec. On overwrite, both always write-then-rename (temp shards use `{date}.tmp_0000`).
+Use `wpar` for the default write path, or `wparc` when you need a per-call Parquet compression codec. For date and year partitions, both stage complete files under `.chili-partition-*` before publishing. Concurrent appends use distinct shard numbers. Overwrite replaces the partition and then removes old shards.
+
+The writer adds a missing `date` or `year` column. If supplied, it must have type `Date` or `Int64` respectively, with every row equal to the requested key. These rules apply to every [ordered batch](../built-in-functions/io.md#wparcbatches) too. The return value is the encoded size of the incoming shard in bytes.
 
 === "chili"
 
@@ -86,7 +88,7 @@ It is possible to load multiple partitioned dataframe paths at once. However, th
 
     select from order where year=2025;
 
-    // when query date doesn't exist, it will return a empty dataframe from the latest partition
+    // a date outside the mounted partitions returns an empty frame with the table schema
     select from trade where date=today(`);
 
     ```
@@ -109,6 +111,6 @@ It is possible to load multiple partitioned dataframe paths at once. However, th
 
     select from order where year=2025;
 
-    // when query date doesn't exist, it will return a empty dataframe from the latest partition
+    // a date outside the mounted partitions returns an empty frame with the table schema
     select from trade where date=today[`];
     ```

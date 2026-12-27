@@ -1,9 +1,7 @@
 .tick.msgLog: "/tmp/msg.log";
 
-// .broker.validateSeq returns valid message number; tock sets the counter absolutely
-tock[0; .broker.validateSeq[.tick.msgLog; 0b]];
-// str + str is allowed in chili, so we can concatenate strings using `+` operator
-.tick.msgHandle: .handle.open "file://" + .tick.msgLog;
+// Lock the log before repair and initialize counter zero from the same handle.
+.tick.msgHandle: .broker.openLog[.tick.msgLog];
 
 .tick.schema: {
   trade: ([]

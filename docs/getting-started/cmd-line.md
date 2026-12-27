@@ -34,6 +34,11 @@ The `chili` supports the following command line arguments:
 | `--pepper`    | `-P`  | -              | -       | Use pepper syntax                                                       |
 | `--help`      | `-h`  | -              | -       | Print help message                                                      |
 
+Headless mode requires a port from 1 to 65535 or a positive scheduler
+interval in milliseconds. For example, `chili --headless --interval 250`
+runs the scheduler with IPC disabled. With `--port 18000` the server reports
+IPC readiness only after a successful bind. A busy port fails startup.
+
 ## Example Usage
 
 === "chili"

@@ -37,6 +37,20 @@ Compaction does not implement retention or a hard latency guarantee. See
 [`compact`](df.md#compact) for snapshot behavior and the interaction with frequent
 table-replacing trims, and [`upsertn`](df.md#upsertn) for bounded retention.
 
+## Python engine lifecycle
+
+Install `chili-sauce` on Python 3.10 or newer. From 0.12.1, the wheel installs
+`polars>=1.39.3,<2`. Use `ChiliEngine(pepper=True, lazy=True)` and
+`engine.eval(query, lazy=True)` to defer a native query until collection.
+Place filters and projections in the query to reduce the result passed to
+Python. `engine.query_plan(query, hdb_path)` uses Pepper syntax in either
+engine mode.
+
+Call `engine.shutdown()` to cancel pending jobs, stop background workers,
+close handles and release the listening port. Repeated calls are safe.
+`engine.stop_tcp_listener()` releases only the listener and leaves established
+connections open. The port can be rebound as soon as the call returns.
+
 ## Python extension allocator on macOS
 
 From 0.11.5, the macOS Python extension uses Rust's system allocator rather

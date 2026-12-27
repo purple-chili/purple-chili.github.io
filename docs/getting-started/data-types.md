@@ -90,6 +90,10 @@ use `type` function to get the type name of a `chili` value.
 - `timestamp`: nanoseconds since 1970-01-01T00:00:00.000
 - `duration`: nanoseconds
 
+Timestamps and durations must fit in signed 64-bit nanoseconds. Out-of-range
+literals raise an error. The Python bindings raise `OverflowError` for
+out-of-range Python `datetime` and `timedelta` values.
+
 ## Symbol and String
 
 - `sym`: interned string, used for categorical data
